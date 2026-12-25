@@ -1,6 +1,6 @@
 <p align="center"><img src="assets/icon.png" width="128" alt="Peeky icon"></p>
 <h1 align="center">Peeky</h1>
-<p align="center">Your Claude and Codex plan limits in the macOS menu bar.</p>
+<p align="center">See how much of your AI coding plan is left, right in the macOS menu bar.</p>
 
 <p align="center">
   <picture>
@@ -11,13 +11,15 @@
 
 <p align="center"><sub>Example numbers.</sub></p>
 
+Works with the Claude Code and Codex command line tools you already use.
+
 ## What it does
 
 - Shows every limit your plan reports: 5 hours, week, and limits for single models.
 - Shows when each limit resets, as a countdown and as a local time.
 - Shows Codex free resets with their expiry date, Codex credits, and whether Claude usage credits are on.
-- Keeps the fullest limit of each tool in the menu bar. It turns orange at 75% and red at 90%.
-- **Sync now** button, plus automatic sync every 15, 30 or 60 minutes, or off.
+- Keeps the fullest limit of each tool in the menu bar. It turns orange at 75% and red at 90%, or earlier if Claude Code marks a limit as close. Numbers older than an hour turn grey.
+- Syncs when you open it or press **Sync now**. Automatic sync every 15, 30 or 60 minutes is optional and off by default. With it on, Peeky also syncs when it starts.
 - Keeps the last numbers and tells you when a sync fails.
 
 ## How it gets the numbers
@@ -32,7 +34,7 @@ Peeky runs the official tools you already installed and signed in to, and reads 
 It never:
 
 - reads your logins, tokens, cookies or Keychain
-- calls a private web API or scrapes a website
+- calls a web API or scrapes a website
 - opens a network connection itself; Claude Code and Codex contact their own services
 - sends a prompt to a model
 - collects analytics
@@ -47,7 +49,7 @@ You need macOS 14 or later and at least one of [Claude Code](https://code.claude
 curl -fsSL https://raw.githubusercontent.com/hazy2go/peeky/main/install.sh | sh
 ```
 
-The [script](install.sh) downloads the latest release, checks its SHA-256 and signature, copies Peeky to Applications and opens it.
+The [script](install.sh) downloads the latest release, checks that the download is complete, copies Peeky to Applications and opens it.
 
 **By hand:** download the zip from [Releases](https://github.com/hazy2go/peeky/releases/latest) and move Peeky to Applications. Peeky is not notarized by Apple, so macOS blocks the first start. Allow it under System Settings > Privacy & Security > Open Anyway.
 
@@ -59,7 +61,7 @@ cd peeky
 ./build.sh install
 ```
 
-**Check a download:** releases are built by GitHub Actions from the public code and carry a build attestation.
+**Check where a download came from:** the checksum only catches damaged files. Releases are built by GitHub Actions from the public code and carry a build attestation.
 
 ```sh
 gh attestation verify Peeky-*.zip --repo hazy2go/peeky
@@ -72,8 +74,9 @@ gh attestation verify Peeky-*.zip --repo hazy2go/peeky
 - Limits belong to your account, so two Macs with the same account show the same numbers.
 - Peeky looks for the tools in `~/.local/bin`, `/opt/homebrew/bin` and `/usr/local/bin`. If there is more than one copy, it uses the newest.
 - Claude's report needs a plan login. With only an API key there are no plan limits to show.
-- Anthropic marks its report format as experimental, so an update to Claude Code can break the Claude card until Peeky is updated.
-- You can sync again 30 seconds after the last sync. After failed syncs, the automatic wait doubles, up to 8 times your setting.
+- Anthropic marks its report format as experimental. It also plans to make `--bare`, which ignores the plan login, the default for non-interactive runs. Either change can break the Claude card until Peeky is updated.
+- When Claude Code can't reach its service, it may answer with numbers up to an hour old. Peeky says so when Claude Code does.
+- Opening Peeky syncs if the numbers are more than 5 minutes old. You can press Sync now 30 seconds after the last sync. If every tool fails, the automatic wait doubles, up to 8 times your setting.
 - The Intel build is made on every release but has not been tested on an Intel Mac.
 
 For a text version, run `/Applications/Peeky.app/Contents/MacOS/peeky --print`.
@@ -89,4 +92,4 @@ swift test     # needs Xcode
 
 ## License
 
-[MIT](LICENSE). Peeky is an independent project. It is not made, endorsed or supported by Anthropic or OpenAI. Claude and Codex are names of their respective owners.
+[MIT](LICENSE). Peeky is an independent project. It is not made by, affiliated with, endorsed by or sponsored by Anthropic or OpenAI. Claude and Codex are names of their respective owners.

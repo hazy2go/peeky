@@ -39,6 +39,21 @@ final class PeekyCoreTests: XCTestCase {
         XCTAssertEqual(merged.problem, "offline")
     }
 
+    func testOldNumbers() {
+        let limit = Limit(id: "a", name: "Week", percent: 10, resetsAt: now + 600)
+        let report = Report(limits: [limit], syncedAt: now)
+        XCTAssertFalse(report.isOld(at: now + 300))
+        XCTAssertTrue(report.isOld(at: now + 601), "the limit has reset since")
+        XCTAssertTrue(Report(syncedAt: now).isOld(at: now + 3601))
+        let saved = #"{"type":"assistant","message":{"content":[{"type":"text","text":"Showing last-known usage"}]},"usage_report":{"rate_limits":{"limits":[{"kind":"session","percent":9}]}}}"#
+        XCTAssertNotNil(Claude.parse(json(saved) ?? [:])?.problem)
+    }
+
+    func testCodexResetCountWithoutDetails() {
+        let line = #"{"id":2,"result":{"rateLimits":{"primary":{"usedPercent":1}},"rateLimitResetCredits":{"availableCount":1,"credits":null}}}"#
+        XCTAssertEqual(Codex.parse(json(line) ?? [:]).notes, ["Free reset available"])
+    }
+
     func testCountdown() {
         XCTAssertEqual(Format.countdown(to: now + 5400, now: now), "Resets in 1h 30m")
         XCTAssertEqual(Format.countdown(to: now + 90_000, now: now), "Resets in 1d 1h")
@@ -49,7 +64,7 @@ final class PeekyCoreTests: XCTestCase {
         XCTAssertEqual(CommandLineTool.version(in: "codex-cli 0.179.0"), "0.179.0")
         XCTAssertEqual("0.179.0".compare("0.39.0", options: .numeric), .orderedDescending)
         let env = CommandLineTool.environment(["ANTHROPIC_API_KEY": "x", "CLAUDECODE": "1", "CLAUDE_CONFIG_DIR": "/a", "HOME": "/b"])
-        XCTAssertNil(env["ANTHROPIC_API_KEY"])
+        XCTAssertEqual(env["ANTHROPIC_API_KEY"], "x", "login settings are left alone")
         XCTAssertNil(env["CLAUDECODE"])
         XCTAssertEqual(env["CLAUDE_CONFIG_DIR"], "/a")
     }
@@ -61,6 +76,10 @@ final class PeekyCoreTests: XCTestCase {
         XCTAssertNil(unixDate(1e300))
         XCTAssertEqual(Codex.windowName(1e300), "Limit")
         XCTAssertNil(json("not json"))
+        XCTAssertEqual(Format.percent(1e300), "999%")
+        XCTAssertEqual(Format.percent(.nan), "?")
+        let line = #"{"type":"assistant","usage_report":{"rate_limits":{"limits":[],"extra_usage":{"is_enabled":true,"utilization":1e300}}}}"#
+        XCTAssertEqual(Claude.parse(json(line) ?? [:])?.notes, ["Usage credits on, 999% of limit used"])
     }
 
     func testTimeout() {

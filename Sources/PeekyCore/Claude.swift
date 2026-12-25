@@ -44,8 +44,17 @@ public enum Claude {
         if let extra = rates["extra_usage"] as? [String: Any], extra["is_enabled"] as? Bool == true {
             report.notes.append("Usage credits on" + (number(extra["utilization"]).map { ", \(Format.percent($0)) of limit used" } ?? ""))
         }
+        if text(in: object).localizedCaseInsensitiveContains("last-known") {
+            report.problem = "Claude Code sent saved numbers, up to an hour old"
+        }
         if report.limits.isEmpty { report.problem = "Claude Code reported no limits" }
         return report
+    }
+
+    static func text(in object: [String: Any]) -> String {
+        let content = (object["message"] as? [String: Any])?["content"]
+        if let text = content as? String { return text }
+        return (content as? [[String: Any]] ?? []).compactMap { $0["text"] as? String }.joined(separator: "\n")
     }
 
     static func name(_ kind: String, _ scope: [String: Any]?) -> String {
@@ -67,7 +76,15 @@ public enum Claude {
     }
 }
 
-final class Box: @unchecked Sendable { var report: Report? }
+/// Holds an answer that is written on a reading thread, possibly after a timeout.
+final class Box: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value: Report?
+    var report: Report? {
+        get { lock.lock(); defer { lock.unlock() }; return value }
+        set { lock.lock(); value = newValue; lock.unlock() }
+    }
+}
 
 func json(_ line: String) -> [String: Any]? {
     (try? JSONSerialization.jsonObject(with: Data(line.utf8))) as? [String: Any]

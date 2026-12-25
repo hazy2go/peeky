@@ -21,9 +21,13 @@ main() {
   ditto -x -k "$zip" .
   codesign --verify --strict Peeky.app
 
+  # Copy first, then swap, so a failed copy leaves the old app in place.
+  new="/Applications/.Peeky-new.app"
+  rm -rf "$new"
+  ditto Peeky.app "$new" || { rm -rf "$new"; echo "Could not copy to Applications."; exit 1; }
   pkill -x peeky || true
   rm -rf /Applications/Peeky.app
-  ditto Peeky.app /Applications/Peeky.app
+  mv "$new" /Applications/Peeky.app
   open /Applications/Peeky.app
   echo "Peeky is in your menu bar."
 }

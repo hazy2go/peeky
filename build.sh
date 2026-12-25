@@ -41,6 +41,10 @@ if [ "${1:-}" = release ]; then
   (cd build && shasum -a 256 "Peeky-$VERSION.zip" | tee "Peeky-$VERSION.zip.sha256")
 fi
 if [ "${1:-}" = install ]; then
+  # Copy first, then swap, so a failed copy leaves the old app in place.
+  NEW="/Applications/.Peeky-new.app"
+  rm -rf "$NEW"
+  ditto "$APP" "$NEW"
   rm -rf "/Applications/Peeky.app"
-  ditto "$APP" "/Applications/Peeky.app"
+  mv "$NEW" "/Applications/Peeky.app"
 fi

@@ -29,8 +29,9 @@ public struct CommandLineTool: Sendable {
     }
 
     static func environment(_ base: [String: String]) -> [String: String] {
-        // Plan limits belong to the plan login, so API key overrides are not passed on.
-        var env = base.filter { !$0.key.hasPrefix("ANTHROPIC_") && !$0.key.hasPrefix("CLAUDE_CODE_") && $0.key != "CLAUDECODE" }
+        // Login and privacy settings stay as the user set them. CLAUDECODE only marks a session started by another session.
+        var env = base
+        env["CLAUDECODE"] = nil
         env["PATH"] = (folders + ["/usr/bin", "/bin"]).joined(separator: ":")
         return env
     }
@@ -72,6 +73,7 @@ public struct CommandLineTool: Sendable {
                     if onLine(line, send) { result.set(); break reading }
                 }
             }
+            try? output.fileHandleForReading.close()
             finished.signal()
         }
         _ = finished.wait(timeout: .now() + timeout)

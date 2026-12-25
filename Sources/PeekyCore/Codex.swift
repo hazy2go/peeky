@@ -49,8 +49,10 @@ public enum Codex {
             let unlimited = credits["unlimited"] as? Bool == true
             report.notes.append("Credits: " + (unlimited ? "unlimited" : credits["balance"] as? String ?? "available"))
         }
-        let resets = (result["rateLimitResetCredits"] as? [String: Any])?["credits"] as? [[String: Any]] ?? []
-        for reset in resets where reset["status"] as? String == "available" {
+        let credits = result["rateLimitResetCredits"] as? [String: Any]
+        let resets = (credits?["credits"] as? [[String: Any]] ?? []).filter { $0["status"] as? String == "available" }
+        if resets.isEmpty, let count = number(credits?["availableCount"]), count > 0 { report.notes.append("Free reset available") }
+        for reset in resets {
             let expiry = unixDate(reset["expiresAt"]).map { ", expires " + Format.moment($0, now: now) }
             report.notes.append("Free reset available" + (expiry ?? ""))
         }

@@ -20,11 +20,11 @@ struct Panel: View {
             let now = fixedNow ?? context.date
             VStack(alignment: .leading, spacing: 12) {
                 header(now)
-                ForEach(store.tools) { Card(tool: $0, now: now) }
+                ForEach(store.tools) { Card(tool: $0, syncing: store.syncing, now: now) }
                 if let problem = store.loginProblem {
                     Text(problem).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
                 }
-                footer
+                footer(now)
             }
             .padding(14)
             .frame(width: 320)
@@ -47,14 +47,14 @@ struct Panel: View {
         }
     }
 
-    private var footer: some View {
+    private func footer(_ now: Date) -> some View {
         HStack {
-            Text(store.minutes == 0 ? "Syncs only when you ask" : "Syncs every \(store.minutes) minutes")
+            Text(store.nextSync.map { "Next sync \(Format.moment($0, now: now))" } ?? "Syncs only when you open or ask")
                 .font(.caption).foregroundStyle(.secondary)
             Spacer()
             Menu {
                 Picker("Automatic sync", selection: $store.minutes) {
-                    ForEach(Store.choices, id: \.self) { Text($0 == 0 ? "Off, manual only" : "Every \($0) minutes").tag($0) }
+                    ForEach(Store.choices, id: \.self) { Text($0 == 0 ? "Off" : "Every \($0) minutes").tag($0) }
                 }
                 Toggle("Start at login", isOn: Binding(get: { store.opensAtLogin }, set: { store.setLogin($0) }))
                 Divider()
@@ -69,6 +69,7 @@ struct Panel: View {
 
 struct Card: View {
     let tool: Tool
+    let syncing: Bool
     let now: Date
 
     var body: some View {
@@ -91,7 +92,7 @@ struct Card: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } else {
-                Text("Waiting for the first sync").font(.caption).foregroundStyle(.secondary)
+                Text(syncing ? "Asking \(tool.name)" : "Not synced yet").font(.caption).foregroundStyle(.secondary)
             }
         }
         .padding(12)

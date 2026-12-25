@@ -1,32 +1,31 @@
 # Peeky and the terms of service
 
-Checked on 25 December 2026. This is a developer's reading, not legal advice. Terms change, so check the linked pages.
+Checked on 25 December 2026. This is a developer's reading, not legal advice or a promise. Terms change, so check the linked pages.
 
-## Anthropic
+**In short:** we found no rule that clearly forbids what Peeky does. Some rules don't clearly allow it either. Those are listed below, and Peeky's defaults follow the careful reading.
 
-**The [Consumer Terms](https://www.anthropic.com/legal/consumer-terms)** forbid access "through automated or non-human means, whether through a bot, script, or otherwise", except with an API key "or where we otherwise explicitly permit it".
-
-Peeky doesn't access claude.ai. It starts Claude Code, whose [non-interactive mode](https://code.claude.com/docs/en/headless) is made for scripts. Sending `/usage` as a prompt and reading the structured report is described in Anthropic's [Agent SDK reference](https://code.claude.com/docs/en/agent-sdk/typescript#sdkusagereport).
-
-**The [Claude Code legal page](https://code.claude.com/docs/en/legal-and-compliance)** adds rules for developers:
+## Clear
 
 | Rule | Peeky |
 |---|---|
-| Don't "collect, store, or intermediate Claude.ai credentials or session tokens" | Never reads or handles them |
-| Don't offer Claude.ai login in your own app | Has no login |
-| Don't route requests through plan credentials on behalf of users | Has no server. Your own Claude Code runs on your own Mac, and no model request is made |
-| Don't modify the Claude Code binary | Runs your installed copy unchanged |
-| Don't use Anthropic's names or logos as your own | Own name and icon. "Claude" appears only as plain text to say what the numbers are |
+| Anthropic: don't "collect, store, or intermediate Claude.ai credentials or session tokens" ([legal page](https://code.claude.com/docs/en/legal-and-compliance)) | Never reads or handles them |
+| Anthropic: don't modify Claude Code, and don't "remove, disable, or restrict any authentication method" (same page) | Runs your installed copy unchanged, with your own login settings |
+| Anthropic: don't "route requests through Free, Pro, Max, or Ultra plan credentials on behalf of their users" (same page) | Has no server and sends no model requests. Your own Claude Code runs on your own Mac |
+| Anthropic and OpenAI: no scraping, reverse engineering or getting around limits | Uses documented commands and only shows the limits |
+| OpenAI: the [app-server](https://developers.openai.com/codex/app-server) is for "a deep integration inside your own product" | Uses its documented `account/rateLimits/read` and identifies itself as Peeky |
 
-## OpenAI
+## Not fully clear
 
-The [Terms of Use](https://openai.com/policies/row-terms-of-use/) forbid to "automatically or programmatically extract data or Output". Peeky doesn't read ChatGPT or any output. It asks for your limits through the [app-server](https://github.com/openai/codex/blob/main/codex-rs/app-server/README.md), the interface OpenAI publishes for programs that work with Codex.
+**Automated access.** Anthropic's [Consumer Terms](https://www.anthropic.com/legal/consumer-terms) forbid access "through automated or non-human means, whether through a bot, script, or otherwise", except with an API key "or where we otherwise explicitly permit it". Anthropic offers [`claude -p`](https://code.claude.com/docs/en/headless) for "scripts and CI/CD" and documents [`/usage` as a prompt](https://code.claude.com/docs/en/agent-sdk/typescript#sdkusagereport). No page we found says anything about checking plan limits on a timer. For this reason Peeky syncs only when you open it or press **Sync now**. Automatic sync is your choice, runs when Peeky starts and then at most every 15 minutes.
 
-## What the terms leave open
+**"Rate limits" in other products.** The [Agent SDK page](https://code.claude.com/docs/en/agent-sdk/overview) says: "Unless previously approved, Anthropic does not allow third party developers to offer claude.ai login or rate limits for their products". We read this as a ban on powering a product with a user's plan. Peeky has no login and uses none of your plan; it only displays the limits. The sentence could be read more widely.
 
-- We found no sentence from either company that names timed usage checks as allowed or forbidden. Peeky therefore syncs at most every 15 minutes on its own, waits longer after failures, and has a manual-only setting.
-- Anthropic asks companies that run Claude Code inside their own products or services to accept its Commercial Terms. Peeky doesn't include, install or host Claude Code. If you want to build Peeky into a commercial product, read that page first.
+**Running Claude Code from another program.** The legal page says "preinstalling or running Claude Code in your products or services (e.g. in hosted sandboxes or other agent infrastructure) requires agreeing to our Commercial Terms of Service". `claude -p` also counts as the Agent SDK, which is under those terms. Peeky is a free tool that starts the copy you installed. It doesn't include, install or host Claude Code. Anyone building a product on Peeky should read that page first.
 
-If you want the most careful setup, choose **Automatic sync > Off, manual only**. Peeky then syncs once when it starts and whenever you press **Sync now**.
+**Names.** The Consumer Terms and [Trademark Guidelines](https://www.anthropic.com/legal/trademark-guidelines) limit the use of Anthropic's names without permission, and the legal page allows saying in plain text that a product runs Claude Code. OpenAI's [brand guidelines](https://openai.com/brand/) ask for a separate name and identity. Peeky has its own name and icon, uses no logos, and writes "Claude" and "Codex" only to say whose numbers you see.
+
+**"Data".** OpenAI's [Terms of Use](https://openai.com/policies/row-terms-of-use/) forbid to "automatically or programmatically extract data or Output". Your limits are data in the widest sense, but OpenAI documents this exact request for other programs.
+
+Team, Enterprise and API customers have different agreements. Check yours.
 
 If Anthropic or OpenAI objects to anything here, please [open an issue](https://github.com/hazy2go/peeky/issues) and it will be changed.

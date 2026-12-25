@@ -32,7 +32,11 @@ signal(SIGPIPE, SIG_IGN)
         item.button?.action = #selector(toggle)
         store.onChange = { [weak self] in self?.updateTitle() }
         updateTitle()
-        store.sync()
+        // Only redraws the title, so old numbers turn grey. It asks no one.
+        let redraw = Timer(timeInterval: 60, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.updateTitle() } }
+        redraw.tolerance = 10
+        RunLoop.main.add(redraw, forMode: .common)
+        if store.minutes > 0 { store.sync() }
     }
 
     func applicationDidResignActive(_ notification: Notification) { popover.close() }
@@ -43,14 +47,15 @@ signal(SIGPIPE, SIG_IGN)
         NSApp.activate(ignoringOtherApps: true)
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
+        store.panelOpened()
     }
 
     func updateTitle() {
         let title = NSMutableAttributedString()
-        for tool in store.tools where tool.report?.isInstalled ?? true {
+        for tool in store.tools where tool.report?.isInstalled ?? false {
             let top = tool.report?.top
             let color: NSColor = switch top?.level ?? .normal {
-            case .normal: .labelColor
+            case .normal: tool.report?.isOld() ?? false ? .secondaryLabelColor : .labelColor
             case .warning: .systemOrange
             case .critical: .systemRed
             }

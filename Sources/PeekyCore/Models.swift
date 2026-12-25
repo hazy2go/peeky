@@ -51,6 +51,12 @@ public struct Report: Equatable, Sendable {
     /// The fullest limit, used for the menu bar number.
     public var top: Limit? { limits.max { $0.percent < $1.percent } }
 
+    /// True after an hour, or once a shown limit has reset since the sync.
+    public func isOld(at now: Date = .now) -> Bool {
+        guard let syncedAt else { return false }
+        return !(0..<3600).contains(now.timeIntervalSince(syncedAt)) || limits.contains { $0.resetsAt.map { $0 <= now } ?? false }
+    }
+
     public func replacing(_ old: Report?) -> Report {
         guard isInstalled, problem != nil, limits.isEmpty, let old, !old.limits.isEmpty else { return self }
         var kept = old
@@ -75,7 +81,9 @@ public enum Format {
         return h > 0 ? "Resets in \(h)h \(m)m" : "Resets in \(m)m"
     }
 
-    public static func percent(_ value: Double) -> String { "\(Int(value.rounded()))%" }
+    public static func percent(_ value: Double) -> String {
+        value.isFinite ? "\(Int(min(max(value, 0), 999).rounded()))%" : "?"
+    }
 }
 
 func number(_ value: Any?) -> Double? { (value as? NSNumber)?.doubleValue }
