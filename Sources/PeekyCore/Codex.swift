@@ -38,10 +38,11 @@ public enum Codex {
         for (id, group) in groups {
             for key in ["primary", "secondary"] {
                 guard let window = group[key] as? [String: Any], let percent = number(window["usedPercent"]) else { continue }
-                let base = windowName(number(window["windowDurationMins"]))
+                let minutes = number(window["windowDurationMins"])
+                let base = windowName(minutes)
                 let name = id == mainID ? base : "\(base), \(group["limitName"] as? String ?? id)"
                 report.limits.append(Limit(id: "\(id)-\(key)", name: name, percent: percent,
-                                           resetsAt: unixDate(window["resetsAt"])))
+                                           resetsAt: unixDate(window["resetsAt"]), window: minutes.map { $0 * 60 }))
             }
         }
 

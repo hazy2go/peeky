@@ -51,21 +51,9 @@ signal(SIGPIPE, SIG_IGN)
     }
 
     func updateTitle() {
-        let title = NSMutableAttributedString()
-        for tool in store.tools where tool.report?.isInstalled ?? false {
-            let top = tool.report?.top
-            let color: NSColor = switch top?.level ?? .normal {
-            case .normal: tool.report?.isOld() ?? false ? .secondaryLabelColor : .labelColor
-            case .warning: .systemOrange
-            case .critical: .systemRed
-            }
-            let gap = title.length > 0 ? "  " : ""
-            title.append(NSAttributedString(
-                string: "\(gap)\(tool.name) \(top.map { Format.percent($0.percent) } ?? "...")",
-                attributes: [.foregroundColor: color, .font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)]))
-        }
-        if title.length == 0 { title.append(NSAttributedString(string: "Peeky")) }
-        item.button?.attributedTitle = title
+        let title = MenuTitle(store.tools)
+        item.button?.attributedTitle = title.text
+        item.button?.setAccessibilityLabel(title.spoken)
         item.button?.toolTip = "Peeky: the fullest limit of each tool"
     }
 }
@@ -76,6 +64,7 @@ func printReports() {
         for limit in report.limits {
             let reset = limit.resetsAt.map { ", resets \(Format.moment($0))" } ?? ""
             print("  \(limit.name): \(Format.percent(limit.percent)) used\(reset)")
+            if let pace = report.syncedAt.flatMap({ limit.pace(measured: $0) }) { print("    \(Format.pace(pace))") }
         }
         (report.notes + [report.problem].compactMap { $0 }).forEach { print("  \($0)") }
     }
@@ -85,7 +74,8 @@ func printReports() {
 @MainActor func drawDemo(to path: String, dark: Bool) {
     let now = Date(timeIntervalSince1970: 1_798_200_000)
     func limit(_ name: String, _ percent: Double, _ hours: Double) -> Limit {
-        Limit(id: name, name: name, percent: percent, resetsAt: now.addingTimeInterval(hours * 3600))
+        Limit(id: name, name: name, percent: percent, resetsAt: now.addingTimeInterval(hours * 3600),
+              window: (name == "5 hours" ? 5 : 168) * 3600)
     }
     let store = Store()
     store.tools[0].report = Report(limits: [limit("5 hours", 42, 1.6), limit("Week", 78, 61), limit("Week, Fable", 12, 61)], syncedAt: now)

@@ -60,6 +60,39 @@ final class PeekyCoreTests: XCTestCase {
         XCTAssertEqual(Format.countdown(to: now - 1, now: now), "Reset time passed, sync to update")
     }
 
+    func testPace() {
+        let hour = 3600.0, week = 168 * hour
+        func text(_ percent: Double, resetsIn hours: Double, window: TimeInterval? = 168 * 3600, later: Double = 0) -> String? {
+            Limit(id: "a", name: "Week", percent: percent, resetsAt: now + hours * hour, window: window)
+                .pace(measured: now).map { Format.pace($0, now: now + later * hour) }
+        }
+        XCTAssertEqual(text(13, resetsIn: 84), "37% in reserve · Lasts until reset")
+        XCTAssertEqual(text(0, resetsIn: 84), "50% in reserve · Lasts until reset")
+        XCTAssertEqual(text(50, resetsIn: 84), "On pace · Lasts until reset")
+        XCTAssertEqual(text(75, resetsIn: 84), "25% behind · Runs out in 1d 4h")
+        XCTAssertEqual(text(75, resetsIn: 84, later: 20), "25% behind · Runs out in 8h 0m", "the estimate stays put while the clock runs")
+        XCTAssertEqual(text(75, resetsIn: 84, later: 30), "25% behind · Likely used up by now")
+        XCTAssertEqual(text(100, resetsIn: 84), "50% behind · Used up")
+        XCTAssertEqual(text(100, resetsIn: 0.1), "Used up")
+        XCTAssertNil(text(2, resetsIn: 167), "too early to tell")
+        XCTAssertNil(text(50, resetsIn: -1), "already reset")
+        XCTAssertNil(text(50, resetsIn: 200), "the reset is further away than the window is long")
+        XCTAssertNil(text(50, resetsIn: 84, window: nil))
+        XCTAssertNil(text(50, resetsIn: 84, window: 1e300))
+        XCTAssertNil(Limit(id: "a", name: "a", percent: 5, resetsAt: nil, window: week).pace(measured: now))
+    }
+
+    func testWindowLengths() throws {
+        func windows(_ text: String) throws -> [TimeInterval?] {
+            let line = #"{"type":"assistant","message":{"content":"\#(text)"},"usage_report":{"rate_limits":{"limits":[{"kind":"session","percent":1},{"kind":"weekly_all","percent":1},{"kind":"weekly_scoped","percent":1},{"kind":"new","percent":1}]}}}"#
+            return try XCTUnwrap(Claude.parse(XCTUnwrap(json(line)), now: now)).limits.map(\.window)
+        }
+        XCTAssertEqual(try windows("Usage"), [18_000, 604_800, 604_800, nil])
+        XCTAssertEqual(try windows("Showing last-known usage"), [nil, nil, nil, nil], "no pace from numbers of unknown age")
+        let codex = #"{"id":2,"result":{"rateLimits":{"primary":{"usedPercent":21,"windowDurationMins":43200},"secondary":{"usedPercent":1}}}}"#
+        XCTAssertEqual(Codex.parse(try XCTUnwrap(json(codex)), now: now).limits.map(\.window), [2_592_000, nil])
+    }
+
     func testVersionsAndEnvironment() {
         XCTAssertEqual(CommandLineTool.version(in: "codex-cli 0.179.0"), "0.179.0")
         XCTAssertEqual("0.179.0".compare("0.39.0", options: .numeric), .orderedDescending)
