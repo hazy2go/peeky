@@ -30,6 +30,7 @@ public enum Claude {
             return Report(problem: "Claude Code can't get your limits right now")
         }
         var report = Report(syncedAt: now)
+        let saved = text(in: object).localizedCaseInsensitiveContains("last-known")
         for (index, row) in rows.enumerated() {
             guard let percent = number(row["percent"]) else { continue }
             let kind = row["kind"] as? String ?? "limit"
@@ -39,12 +40,14 @@ public enum Claude {
             default: .normal
             }
             report.limits.append(Limit(id: "\(kind)-\(index)", name: name(kind, row["scope"] as? [String: Any]),
-                                       percent: percent, resetsAt: date(row["resets_at"]), reported: reported))
+                                       percent: percent, resetsAt: date(row["resets_at"]),
+                                       window: saved ? nil : window(kind), // no pace without knowing when it was measured
+                                       reported: reported))
         }
         if let extra = rates["extra_usage"] as? [String: Any], extra["is_enabled"] as? Bool == true {
             report.notes.append("Usage credits on" + (number(extra["utilization"]).map { ", \(Format.percent($0)) of limit used" } ?? ""))
         }
-        if text(in: object).localizedCaseInsensitiveContains("last-known") {
+        if saved {
             report.problem = "Claude Code sent saved numbers, up to an hour old"
         }
         if report.limits.isEmpty { report.problem = "Claude Code reported no limits" }
@@ -65,6 +68,15 @@ public enum Claude {
         }
         let label = ["model", "surface"].compactMap { (scope?[$0] as? [String: Any])?["display_name"] as? String }.first
         return label.map { "\(base), \($0)" } ?? base
+    }
+
+    /// Claude Code sends no window length, only the kind.
+    static func window(_ kind: String) -> TimeInterval? {
+        switch kind {
+        case "session": 5 * 3600
+        case "weekly_all", "weekly_scoped": 7 * 86400
+        default: nil
+        }
     }
 
     static func date(_ value: Any?) -> Date? {

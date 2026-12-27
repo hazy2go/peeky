@@ -11,18 +11,43 @@ public struct Limit: Identifiable, Equatable, Sendable {
     public let name: String
     public let percent: Double
     public let resetsAt: Date?
+    /// Length of the whole window in seconds, if known.
+    public let window: TimeInterval?
     public let level: Level
 
-    public init(id: String, name: String, percent: Double, resetsAt: Date?, reported: Level = .normal) {
+    public init(id: String, name: String, percent: Double, resetsAt: Date?, window: TimeInterval? = nil, reported: Level = .normal) {
         self.id = id
         self.name = name
         // Values come from another program, so keep them in a sane range.
         let percent = percent.isFinite ? min(max(percent, 0), 999) : 0
         self.percent = percent
         self.resetsAt = resetsAt
+        self.window = window.flatMap { (60...6e7).contains($0) ? $0 : nil }
         let own: Level = percent >= 90 ? .critical : percent >= 75 ? .warning : .normal
         level = max(own, reported)
     }
+
+    /// Compares use with an even spread over the window. `measured` is when the percentage was read, not the time now,
+    /// because old numbers next to a later clock would look better than they are.
+    /// Nil when the window is unknown or has barely started, as a few minutes say nothing about the rest.
+    public func pace(measured: Date) -> Pace? {
+        guard let window, let resetsAt else { return nil }
+        let elapsed = window - resetsAt.timeIntervalSince(measured)
+        guard elapsed >= window * 0.03, elapsed < window else { return nil }
+        let behind = Int((percent - elapsed / window * 100).rounded())
+        if percent >= 100 { return Pace(behind: max(behind, 0), isUsedUp: true, runsOutAt: nil) }
+        return Pace(behind: behind, isUsedUp: false, runsOutAt: behind > 0 ? measured + elapsed * (100 - percent) / percent : nil)
+    }
+}
+
+/// How use compares with an even spread over the window.
+public struct Pace: Equatable, Sendable {
+    /// Percentage points used beyond the even spread. Below zero, that much is in reserve.
+    public let behind: Int
+    public let isUsedUp: Bool
+    /// When the rest is used up at the average speed so far. Nil if it lasts until the reset or is already gone.
+    public let runsOutAt: Date?
+    public var lasts: Bool { !isUsedUp && runsOutAt == nil }
 }
 
 /// What one tool reported. A failed sync keeps the last good limits and adds `problem`.
@@ -74,11 +99,23 @@ public enum Format {
     }
 
     public static func countdown(to date: Date, now: Date = .now) -> String {
-        let minutes = Int((date.timeIntervalSince(now) / 60).rounded(.up))
-        guard minutes > 0 else { return "Reset time passed, sync to update" }
+        duration(from: now, to: date).map { "Resets in \($0)" } ?? "Reset time passed, sync to update"
+    }
+
+    public static func pace(_ pace: Pace, now: Date = .now) -> String {
+        let quota = pace.behind > 0 ? "\(pace.behind)% behind" : pace.behind < 0 ? "\(-pace.behind)% in reserve" : "On pace"
+        if pace.isUsedUp { return pace.behind > 0 ? "\(quota) · Used up" : "Used up" }
+        guard let end = pace.runsOutAt else { return "\(quota) · Lasts until reset" }
+        return "\(quota) · " + (duration(from: now, to: end).map { "Runs out in \($0)" } ?? "Likely used up by now")
+    }
+
+    /// Nil once `end` has passed.
+    static func duration(from now: Date, to end: Date) -> String? {
+        let minutes = Int((end.timeIntervalSince(now) / 60).rounded(.up))
+        guard minutes > 0 else { return nil }
         let (d, h, m) = (minutes / 1440, minutes / 60 % 24, minutes % 60)
-        if d > 0 { return "Resets in \(d)d \(h)h" }
-        return h > 0 ? "Resets in \(h)h \(m)m" : "Resets in \(m)m"
+        if d > 0 { return "\(d)d \(h)h" }
+        return h > 0 ? "\(h)h \(m)m" : "\(m)m"
     }
 
     public static func percent(_ value: Double) -> String {

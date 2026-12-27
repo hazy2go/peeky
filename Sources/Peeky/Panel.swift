@@ -83,7 +83,7 @@ struct Card: View {
                 }
             }
             if let report = tool.report {
-                ForEach(report.limits) { Meter(limit: $0, now: now) }
+                ForEach(report.limits) { Meter(limit: $0, syncedAt: report.syncedAt, now: now) }
                 ForEach(report.notes, id: \.self) { note in
                     Label(note, systemImage: note.hasPrefix("Free reset") ? "gift" : "creditcard").font(.caption).lineLimit(2)
                 }
@@ -103,6 +103,7 @@ struct Card: View {
 
 struct Meter: View {
     let limit: Limit
+    let syncedAt: Date?
     let now: Date
 
     var body: some View {
@@ -129,6 +130,12 @@ struct Meter: View {
                     if reset > now { Text(Format.moment(reset, now: now)) }
                 }
                 .font(.caption).foregroundStyle(.secondary).monospacedDigit()
+                if reset > now, let pace = syncedAt.flatMap({ limit.pace(measured: $0) }) {
+                    Text(Format.pace(pace, now: now))
+                        .font(.caption).foregroundStyle(pace.lasts ? Color.secondary : Color.orange).monospacedDigit()
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .help("Compares what you used with an even spread until the reset. An estimate from your average so far.")
+                }
             }
         }
         .accessibilityElement(children: .combine)
