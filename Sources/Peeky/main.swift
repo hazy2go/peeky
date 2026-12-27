@@ -51,21 +51,9 @@ signal(SIGPIPE, SIG_IGN)
     }
 
     func updateTitle() {
-        let title = NSMutableAttributedString()
-        for tool in store.tools where tool.report?.isInstalled ?? false {
-            let top = tool.report?.top
-            let color: NSColor = switch top?.level ?? .normal {
-            case .normal: tool.report?.isOld() ?? false ? .secondaryLabelColor : .labelColor
-            case .warning: .systemOrange
-            case .critical: .systemRed
-            }
-            let gap = title.length > 0 ? "  " : ""
-            title.append(NSAttributedString(
-                string: "\(gap)\(tool.name) \(top.map { Format.percent($0.percent) } ?? "...")",
-                attributes: [.foregroundColor: color, .font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)]))
-        }
-        if title.length == 0 { title.append(NSAttributedString(string: "Peeky")) }
-        item.button?.attributedTitle = title
+        let title = MenuTitle(store.tools)
+        item.button?.attributedTitle = title.text
+        item.button?.setAccessibilityLabel(title.spoken)
         item.button?.toolTip = "Peeky: the fullest limit of each tool"
     }
 }

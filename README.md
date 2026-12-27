@@ -19,7 +19,7 @@ Works with the Claude Code and Codex command line tools you already use.
 - Shows when each limit resets, as a countdown and as a local time.
 - Estimates whether each limit lasts until its reset, or how far behind you are and when it runs out. It compares what you used with an even spread over the window.
 - Shows Codex free resets with their expiry date, Codex credits, and whether Claude usage credits are on.
-- Keeps the fullest limit of each tool in the menu bar. It turns orange at 75% and red at 90%, or earlier if Claude Code marks a limit as close. Numbers older than an hour turn grey.
+- Keeps the fullest limit of each tool in the menu bar, next to the tool's logo. It turns orange at 75% and red at 90%, or earlier if Claude Code marks a limit as close. Numbers older than an hour turn grey.
 - Syncs when you open it or press **Sync now**. Automatic sync every 15, 30 or 60 minutes is optional and off by default. With it on, Peeky also syncs when it starts.
 - Keeps the last numbers and tells you when a sync fails.
 
