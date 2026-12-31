@@ -5,7 +5,7 @@
 #   ./build.sh release    for Apple silicon and Intel, plus a zip
 set -eu
 cd "$(dirname "$0")"
-VERSION=1.0.0
+VERSION=1.0.1
 APP="build/Peeky.app"
 BIN="$APP/Contents/MacOS/peeky"
 rm -rf "$APP"
