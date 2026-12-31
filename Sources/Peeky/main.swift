@@ -52,6 +52,7 @@ signal(SIGPIPE, SIG_IGN)
 
     func updateTitle() {
         let title = NSMutableAttributedString()
+        let font = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
         for tool in store.tools where tool.report?.isInstalled ?? false {
             let top = tool.report?.top
             let color: NSColor = switch top?.level ?? .normal {
@@ -62,10 +63,14 @@ signal(SIGPIPE, SIG_IGN)
             let gap = title.length > 0 ? "  " : ""
             title.append(NSAttributedString(
                 string: "\(gap)\(tool.name) \(top.map { Format.percent($0.percent) } ?? "...")",
-                attributes: [.foregroundColor: color, .font: NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)]))
+                attributes: [.foregroundColor: color, .font: font]))
         }
-        if title.length == 0 { title.append(NSAttributedString(string: "Peeky")) }
-        item.button?.attributedTitle = title
+        if title.length == 0 {
+            title.append(NSAttributedString(string: "Peeky", attributes: [.foregroundColor: NSColor.labelColor, .font: font]))
+        }
+        item.button?.image = menuBarLabel(title)
+        item.button?.imagePosition = .imageOnly
+        item.button?.setAccessibilityTitle(title.string)
         item.button?.toolTip = "Peeky: the fullest limit of each tool"
     }
 }
